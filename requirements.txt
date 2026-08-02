@@ -1,0 +1,43 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  ARCA — Python Dependencies
+#  Install on Pi 5 with:
+#      pip install -r requirements.txt --break-system-packages
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Environment / Config ──────────────────────────────────────────────────────
+python-dotenv==1.0.1
+
+# ── AWS ───────────────────────────────────────────────────────────────────────
+boto3==1.34.101
+botocore==1.34.101
+awsiotsdk==1.21.0          # AWS IoT Core MQTT (replaces paho-mqtt for X.509)
+paho-mqtt==1.6.1           # fallback MQTT client
+
+# ── OpenAI (GPT-4o LLM) ──────────────────────────────────────────────────────
+openai==1.30.1
+
+# ── Google Cloud STT ──────────────────────────────────────────────────────────
+google-cloud-speech==2.26.0
+
+# ── Computer Vision ───────────────────────────────────────────────────────────
+opencv-python==4.9.0.80
+face-recognition==1.3.0    # dlib 128-D ResNet wrapper
+dlib==19.24.4
+
+# ── Emotion Detection ─────────────────────────────────────────────────────────
+deepface==0.0.93
+tensorflow==2.16.1         # DeepFace backend (TFLite on Pi 5 ARM64)
+
+# ── Fall Detection (Pose) ─────────────────────────────────────────────────────
+mediapipe==0.10.14
+
+# ── Audio Playback ────────────────────────────────────────────────────────────
+pygame==2.5.2
+
+# ── GPIO / Hardware (Pi 5 only) ───────────────────────────────────────────────
+RPi.GPIO==0.7.1
+smbus2==0.4.3              # I2C for MPU-6050 IMU
+
+# ── Utilities ────────────────────────────────────────────────────────────────
+numpy==1.26.4
+requests==2.32.2
