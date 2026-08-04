@@ -1,4 +1,5 @@
-# ARCA — Chatbot with AWS Cloud Memory
+# ARCA 
+
 
 ARCA (**A**utonomous **R**obot to **C**are for the **A**ged) is a text and voice
 chatbot that remembers people across sessions. Instead of starting from zero
