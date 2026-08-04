@@ -102,6 +102,34 @@ class Memory:
             log.error(f"get_profile error: {e}")
             return {}
 
+    def create_profile(self, name: str, relationship: str = "unknown") -> str | None:
+        """
+        Create a brand-new profile for a person the assistant has just met
+        (typically called right after face-based enrolment). Returns the
+        generated user_id on success, or None if the DynamoDB write failed —
+        callers must check for None and abort enrolment (e.g. don't register
+        the face in Rekognition) rather than handing off a dangling id with
+        no backing profile.
+        """
+        user_id = str(uuid.uuid4())
+        try:
+            self._profiles.put_item(
+                Item={
+                    "user_id": user_id,
+                    "name": name,
+                    "relationship": relationship,
+                    "preferences": {},
+                    "conversation_summaries": [],
+                    "created_at": _now_iso(),
+                    "last_seen": _now_iso(),
+                }
+            )
+            log.info(f"Created new profile {user_id}: name={name}, relationship={relationship}")
+            return user_id
+        except Exception as e:
+            log.error(f"create_profile error: {e}")
+            return None
+
     def upsert_profile(self, user_id: str, **fields) -> None:
         """
         Create or update arbitrary top-level profile fields (name, relationship,

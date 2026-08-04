@@ -1,0 +1,22 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  CI-only dependency list — deliberately NOT the full requirements.txt.
+#
+#  GitHub's cloud runners have no webcam/mic/speaker and no Pi hardware, so
+#  there's no point installing dlib, tensorflow, mediapipe, RPi.GPIO,
+#  openwakeword, or PyAudio there — they're slow/fragile to build on generic
+#  x86 CI and nothing in CI could exercise them meaningfully anyway.
+#
+#  This file only covers what common/config.py, common/memory.py,
+#  common/setup_dynamodb.py, and face/face_identity.py actually import at
+#  module load time — enough for the CI import smoke test to catch real
+#  bugs (missing symbols, broken references, bad config) in the parts of the
+#  codebase that don't need physical hardware to import cleanly.
+#
+#  The hardware/audio-dependent modules (voice_daemon.py, assistant.py,
+#  wake_word.py, face_recognition_daemon.py) get their real, meaningful test
+#  on the Pi itself, in the deploy workflow's smoke-test step.
+# ─────────────────────────────────────────────────────────────────────────────
+
+python-dotenv==1.0.1
+boto3==1.34.101
+botocore==1.34.101

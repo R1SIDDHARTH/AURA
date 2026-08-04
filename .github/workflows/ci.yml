@@ -1,0 +1,50 @@
+name: CI
+
+# Runs on GitHub's own cloud servers — never touches the Pi, never runs the
+# actual companion software. Just proves every file is syntactically valid
+# and that the cloud-safe modules (config/memory/DynamoDB setup/face_identity)
+# import cleanly. This is outcome #2 of the 3-outcome pipeline: push -> test.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Syntax check every .py file in the repo
+        run: python -m py_compile $(git ls-files '*.py')
+
+      - name: Install cloud-safe dependencies
+        run: pip install -r common/requirements/requirements-ci.txt
+
+      - name: Import smoke test (config, memory, setup_dynamodb, face_identity)
+        env:
+          # Dummy values so config.py's _require() checks pass. These are
+          # never real credentials and never touch a live AWS/OpenAI account
+          # — nothing in this step makes a network call.
+          OPENAI_API_KEY: sk-ci-placeholder
+          AWS_ACCESS_KEY_ID: ci-placeholder
+          AWS_SECRET_ACCESS_KEY: ci-placeholder
+          AWS_DEFAULT_REGION: eu-west-2
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "common")
+          sys.path.insert(0, "face")
+          import config
+          import memory
+          import setup_dynamodb
+          import face_identity
+          print("common/ and face/face_identity.py import cleanly")
+          PY

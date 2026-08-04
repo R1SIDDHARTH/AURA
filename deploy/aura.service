@@ -1,0 +1,42 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  aura.service — user-level systemd unit for the Pi
+#
+#  Runs face_recognition_daemon.py persistently: auto-starts on boot,
+#  auto-restarts on crash. Installed as a *user* service (not system-level)
+#  so the deploy workflow can restart it with `systemctl --user restart`,
+#  with no sudo/password prompt needed from the CI job.
+#
+#  Install on the Pi (run these once, as the "pi" user, not root):
+#
+#      mkdir -p ~/.config/systemd/user
+#      cp deploy/aura.service ~/.config/systemd/user/aura.service
+#      systemctl --user daemon-reload
+#      systemctl --user enable aura.service
+#      systemctl --user start aura.service
+#
+#      # User services normally stop when you log out / close the SSH
+#      # session — this keeps it running headless after reboot with nobody
+#      # logged in, same as a system service would:
+#      sudo loginctl enable-linger pi
+#
+#  Check status / logs:
+#      systemctl --user status aura.service
+#      journalctl --user -u aura.service -f
+# ─────────────────────────────────────────────────────────────────────────────
+
+[Unit]
+Description=Aura companion robot (face + voice daemon)
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/aura
+ExecStart=/usr/bin/python3 %h/aura/face/face_recognition_daemon.py
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

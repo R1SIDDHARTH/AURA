@@ -58,6 +58,16 @@ TABLES = [
             {"AttributeName": "reminder_id", "AttributeType": "S"},
         ],
     },
+    {
+        # Rekognition FaceId -> user_id pointer, written by face_identity.py
+        "name": config.DYNAMO_FACES_TABLE,
+        "KeySchema": [
+            {"AttributeName": "face_id", "KeyType": "HASH"},
+        ],
+        "AttributeDefinitions": [
+            {"AttributeName": "face_id", "AttributeType": "S"},
+        ],
+    },
 ]
 
 

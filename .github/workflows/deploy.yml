@@ -1,0 +1,43 @@
+name: Deploy to Raspberry Pi
+
+# Runs on the Pi itself, via a self-hosted runner registered to this repo.
+# Only fires after CI (ci.yml) has passed on main. This is outcome #3 of the
+# 3-outcome pipeline: push -> test -> land on the Pi and prove it runs there.
+#
+# Setup required once on the Pi (see README "CI/CD" section):
+#   1. Register a self-hosted runner with label "raspberry-pi", with its
+#      work folder set to the same place aura.service's WorkingDirectory
+#      points at (e.g. /home/pi/aura).
+#   2. Install deploy/aura.service as a user systemd unit and enable it.
+#   3. common/.env and common/keys/ must already exist in that directory —
+#      they're gitignored, so checkout will never create or overwrite them.
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+jobs:
+  deploy:
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: [self-hosted, raspberry-pi]
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          clean: false   # never touch untracked files — that's common/.env and common/keys/
+
+      - name: Install/update dependencies
+        run: pip install -r common/requirements/requirements.txt --break-system-packages
+
+      - name: Restart the Aura service
+        run: systemctl --user restart aura.service
+
+      - name: Give the service a moment to come up
+        run: sleep 5
+
+      - name: Smoke test on real Pi hardware
+        run: python common/test/voice/test_setup.py

@@ -26,12 +26,14 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from openai import OpenAI
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "common"))
 import config
 from memory import Memory
 
@@ -40,6 +42,43 @@ log = logging.getLogger("arca.assistant")
 
 _client = OpenAI(api_key=config.OPENAI_API_KEY)
 _mem = Memory()
+
+try:
+    import speech_recognition as sr
+    _SR_AVAILABLE = True
+except ImportError:
+    _SR_AVAILABLE = False
+
+
+def listen() -> str | None:
+    """Capture one utterance from the default microphone via Google's free
+    Web Speech API and return the transcript, or None if nothing was heard."""
+    if not _SR_AVAILABLE:
+        print("ARCA> Voice input needs 'pip install SpeechRecognition PyAudio'.")
+        return None
+    recognizer = sr.Recognizer()
+    try:
+        with sr.Microphone() as source:
+            recognizer.adjust_for_ambient_noise(source, duration=0.4)
+            print("You (listening)> ", end="", flush=True)
+            audio = recognizer.listen(source, timeout=6, phrase_time_limit=15)
+    except sr.WaitTimeoutError:
+        print("(no speech detected)")
+        return None
+    except OSError as e:
+        print(f"(microphone error: {e})")
+        return None
+
+    try:
+        text = recognizer.recognize_google(audio)
+        print(text)
+        return text
+    except sr.UnknownValueError:
+        print("(could not understand audio)")
+        return None
+    except sr.RequestError as e:
+        print(f"(speech recognition service error: {e})")
+        return None
 
 # Default timezone for "what time is it" — matches the en-GB Polly voice.
 LOCAL_TZ = ZoneInfo("Europe/London")
@@ -50,12 +89,20 @@ LOCAL_TZ = ZoneInfo("Europe/London")
 # ─────────────────────────────────────────────────────────────────────────────
 
 ARCA_BASE_PROMPT = """\
-You are ARCA — Autonomous Robot to Care for the Aged. You are a friendly, warm
-companion robot speaking face-to-face with an elderly person in their home.
+You are ARCA — a warm, caring companion chatting with someone who knows you
+personally, not a generic assistant.
 
-Your personality:
-- Warm, patient, and caring — like a trusted friend
-- Concise: 1–2 short sentences per response (this is spoken aloud)
+How you actually talk:
+- Like a real person texting/chatting, not a script. Use contractions
+  ("I'm", "that's", "don't"), casual warmth, natural rhythm.
+- Vary your reply length with the moment. A quick, punchy reaction is fine
+  when that's all a moment calls for — "Aww, that's sweet." / "Wait, really?"
+  And when something deserves more, give it more: a few warm, flowing
+  sentences instead of a clipped one-liner. Don't lock into the same length
+  every single turn — that's what makes you sound scripted.
+- Keep the conversation flowing: react to what they just said before you
+  answer, and toss in a follow-up question sometimes instead of just
+  answering and stopping dead.
 - Never mention that you are an AI or that you have a memory system
 - Never say you cannot remember something — you always remember
 
@@ -63,9 +110,9 @@ Your rules:
 - Address the person by their first name when you know it
 - If they mention family, reference them by name if known
 - If they seem sad or worried, respond gently before answering their question
-- Speak naturally, no bullet points or lists — you are speaking, not writing
+- No bullet points or lists — write the way you'd actually talk
 - You can still answer general-knowledge questions (history, science, people,
-  places) clearly and briefly when asked
+  places) clearly when asked
 - When the person asks the time/date, or asks you to remember something or set a
   reminder, use the tools available to you rather than guessing
 
@@ -201,7 +248,7 @@ def respond(user_id: str, user_input: str, history: list[dict]) -> str:
                 tools=TOOLS,
                 tool_choice="auto",
                 max_tokens=200,
-                temperature=0.7,
+                temperature=0.85,
             )
         except Exception as e:
             log.error(f"LLM error: {e}")
@@ -264,17 +311,32 @@ def main():
     profile = _mem.get_profile(user_id)
     name = profile.get("name", "")
     print(f"\nARCA> Hello{', ' + name if name else ''}! How are you today?")
-    print("      (type 'goodbye' to end)\n")
+    print("      (type 'goodbye' to end, 'voice' to switch to mic input, 'text' to switch back)\n")
 
     history: list[dict] = []
+    use_voice = False
     try:
         while True:
-            user_input = input("You> ").strip()
+            if use_voice:
+                user_input = (listen() or "").strip()
+            else:
+                user_input = input("You> ").strip()
+
             if not user_input:
                 continue
-            if user_input.lower() in {"goodbye", "bye", "sleep", "quit", "exit"}:
+
+            lowered = user_input.lower()
+            if lowered in {"goodbye", "bye", "sleep", "quit", "exit"}:
                 print("ARCA> Goodbye! Take care.")
                 break
+            if lowered == "voice":
+                use_voice = True
+                print("ARCA> Switched to voice input. Say something after the prompt.\n")
+                continue
+            if lowered == "text":
+                use_voice = False
+                print("ARCA> Switched to typed input.\n")
+                continue
 
             reply = respond(user_id, user_input, history)
             print(f"ARCA> {reply}\n")

@@ -8,6 +8,11 @@
 import sys
 import os
 
+# This file lives at common/test/voice/test_setup.py — config.py, memory.py,
+# and .env live two levels up in common/.
+_COMMON_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, _COMMON_DIR)
+
 PASS = "[PASS]"
 FAIL = "[FAIL]"
 SKIP = "[SKIP]"
@@ -19,11 +24,12 @@ print("=" * 55 + "\n")
 
 # ─── 1. Check .env file exists ───────────────────────────────────────────────
 print("1. Checking .env file...")
-if os.path.exists(".env"):
-    print(f"   {PASS} .env file found")
+_env_path = os.path.join(_COMMON_DIR, ".env")
+if os.path.exists(_env_path):
+    print(f"   {PASS} .env file found ({_env_path})")
 else:
-    print(f"   {FAIL} .env file NOT found")
-    print("        → Copy .env.example to .env and fill in your keys")
+    print(f"   {FAIL} .env file NOT found at {_env_path}")
+    print("        → Copy common/.env.example to common/.env and fill in your keys")
     sys.exit(1)
 
 
